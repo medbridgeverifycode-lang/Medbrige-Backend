@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedBridge - Chief Complaints & Specialist Routing Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .content {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            min-height: 500px;
+        }
+
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        /* Chief Complaints Grid */
+        .complaints-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .complaint-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .complaint-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.2);
+            transform: translateY(-4px);
+        }
+
+        .complaint-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .complaint-icon {
+            font-size: 2.5rem;
+        }
+
+        .complaint-title {
+            flex: 1;
+        }
+
+        .complaint-title h3 {
+            color: #333;
+            font-size: 1.3rem;
+            margin-bottom: 5px;
+        }
+
+        .specialist-tag {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+
+        .symptoms-list {
+            margin-top: 15px;
+        }
+
+        .symptoms-title {
+            color: #666;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .symptom-chip {
+            display: inline-block;
+            background: #f0f4ff;
+            color: #667eea;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 0.85rem;
+            margin: 4px;
+        }
+
+        /* Symptom Flow */
+        .flow-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .flow-step {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .flow-step.current {
+            background: #f0f4ff;
+            border-left-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+
+        .flow-step.completed {
+            opacity: 0.6;
+        }
+
+        .step-number {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .step-title {
+            font-size: 1.2rem;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .question {
+            font-size: 1.1rem;
+            color: #444;
+            margin-bottom: 15px;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #e0e0e0;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            font-size: 1rem;
+        }
+
+        .option-btn:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .result-box h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .result-box .severity {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.3);
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin: 10px 0;
+        }
+
+        .specialist-recommendation {
+            background: white;
+            color: #333;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .doctor-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .doctor-card:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .doctor-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #667eea;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .doctor-info h4 {
+            margin-bottom: 5px;
+        }
+
+        .doctor-info p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 15px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        /* API Demo */
+        .api-section {
+            margin-bottom: 30px;
+        }
+
+        .api-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .endpoint {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .endpoint-method {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            margin-right: 10px;
+        }
+
+        .method-get {
+            background: #28a745;
+            color: white;
+        }
+
+        .method-post {
+            background: #007bff;
+            color: white;
+        }
+
+        .endpoint-path {
+            font-family: monospace;
+            color: #333;
+        }
+
+        .endpoint-desc {
+            color: #666;
+            margin-top: 8px;
+            font-size: 0.95rem;
+        }
+
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .badge-new {
+            background: #28a745;
+            color: white;
+        }
+
+        .badge-enhanced {
+            background: #ffc107;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 MedBridge</h1>
+            <p>Chief Complaints & Specialist Routing System - Interactive Demo</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showView('complaints')">Chief Complaints</button>
+            <button class="tab" onclick="showView('flow')">Symptom Flow Demo</button>
+            <button class="tab" onclick="showView('api')">API Endpoints</button>
+        </div>
+
+        <div class="content">
+            <!-- Chief Complaints View -->
+            <div id="complaints-view" class="view active">
+                <h2 style="margin-bottom: 20px;">Browse Chief Complaint Categories</h2>
+                <p style="color: #666; margin-bottom: 20px;">Select a category to see connected symptoms and recommended specialist</p>
+
+                <div class="complaints-grid">
+                    <div class="complaint-card" onclick="showComplaintDetail('flu')">
+                        <div class="complaint-header">
+                            <div class="complaint-icon">🤧</div>
+                            <div class="complaint-title">
+                                <h3>Flu & Respiratory</h3>
+                                <span class="specialist-tag">General Physician</span>
+                            </div>
+                        </div>
+                        <div class="symptoms-list">
+                            <div class="symptoms-title">Also Check For:</div>
+                            <span class="symptom-chip">Fever</span>
+                            <span class="symptom-chip">Cough</span>
+                            <span class="symptom-chip">Sore Throat</span>
+                            <span class="symptom-chip">Body Aches</span>
+                            <span class="symptom-chip">Chills</span>
+                        </div>
+                    </div>
+
+                    <div class="complaint-card" onclick="showComplaintDetail('heart')">
+                        <div class="complaint-header">
+                            <div class="complaint-icon">❤️</div>
+                            <div class="complaint-title">
+                                <h3>Chest & Heart</h3>
+                                <span class="specialist-tag">Cardiologist</span>
+                            </div>
+                        </div>
+                        <div class="symptoms-list">
+                            <div class="symptoms-title">Also Check For:</div>
+                            <span class="symptom-chip">Shortness of Breath</span>
+                            <span class="symptom-chip">Palpitations</span>
+                            <span class="symptom-chip">Jaw/Arm Pain</span>
+                            <span class="symptom-chip">Sweating</span>
+                        </div>
+                    </div>
+
+                    <div class="complaint-card" onclick="showComplaintDetail('digestive')">
+                        <div class="complaint-header">
+                            <div class="complaint-icon">🍽️</div>
+                            <div class="complaint-title">
+                                <h3>Digestive & GI</h3>
+                                <span class="specialist-tag">Gastroenterologist</span>
+                            </div>
+                        </div>
+                        <div class="symptoms-list">
+                            <div class="symptoms-title">Also Check For:</div>
+                            <span class="symptom-chip">Nausea</span>
+                            <span class="symptom-chip">Heartburn</span>
+                            <span class="symptom-chip">Diarrhea</span>
+                            <span class="symptom-chip">Abdominal Cramps</span>
+                            <span class="symptom-chip">Bloating</span>
+                        </div>
+                    </div>
+
+                    <div class="complaint-card" onclick="showComplaintDetail('neuro')">
+                        <div class="complaint-header">
+                            <div class="complaint-icon">🧠</div>
+                            <div class="complaint-title">
+                                <h3>Neuro & Head</h3>
+                                <span class="specialist-tag">Neurologist</span>
+                            </div>
+                        </div>
+                        <div class="symptoms-list">
+                            <div class="symptoms-title">Also Check For:</div>
+                            <span class="symptom-chip">Dizziness</span>
+                            <span class="symptom-chip">Blurred Vision</span>
+                            <span class="symptom-chip">Numbness</span>
+                            <span class="symptom-chip">Headache</span>
+                            <span class="symptom-chip">Confusion</span>
+                        </div>
+                    </div>
+
+                    <div class="complaint-card" onclick="showComplaintDetail('bone')">
+                        <div class="complaint-header">
+                            <div class="complaint-icon">🦴</div>
+                            <div class="complaint-title">
+                                <h3>Bone & Muscle</h3>
+                                <span class="specialist-tag">Orthopedic Surgeon</span>
+                            </div>
+                        </div>
+                        <div class="symptoms-list">
+                            <div class="symptoms-title">Also Check For:</div>
+                            <span class="symptom-chip">Back Pain</span>
+                            <span class="symptom-chip">Joint Swelling</span>
+                            <span class="symptom-chip">Limited Motion</span>
+                            <span class="symptom-chip">Muscle Weakness</span>
+                        </div>
+                    </div>
+
+                    <div class="complaint-card" onclick="showComplaintDetail('urinary')">
+                        <div class="complaint-header">
+                            <div class="complaint-icon">💧</div>
+                            <div class="complaint-title">
+                                <h3>Urinary & Kidney</h3>
+                                <span class="specialist-tag">Urologist</span>
+                            </div>
+                        </div>
+                        <div class="symptoms-list">
+                            <div class="symptoms-title">Also Check For:</div>
+                            <span class="symptom-chip">Burning sensation</span>
+                            <span class="symptom-chip">Frequent urge</span>
+                            <span class="symptom-chip">Flank pain</span>
+                            <span class="symptom-chip">Fever</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Symptom Flow View -->
+            <div id="flow-view" class="view">
+                <h2 style="margin-bottom: 20px;">Complete Patient Journey</h2>
+                <div class="flow-container">
+                    <div class="flow-step completed">
+                        <div class="step-title">
+                            <span class="step-number">1</span>
+                            Patient Selects Symptom
+                        </div>
+                        <p style="color: #666;">Patient chooses "Headache" from available conditions</p>
+                    </div>
+
+                    <div class="flow-step completed">
+                        <div class="step-title">
+                            <span class="step-number">2</span>
+                            Answer Decision Tree Questions
+                        </div>
+                        <div class="question">Where is the headache located?</div>
+                        <div class="options">
+                            <button class="option-btn" disabled>Front of head (forehead/temples)</button>
+                            <button class="option-btn" style="border-color: #667eea; background: #f0f4ff;">✓ One side of head</button>
+                            <button class="option-btn" disabled>Back of head/neck</button>
+                            <button class="option-btn" disabled>All over / entire head</button>
+                        </div>
+                    </div>
+
+                    <div class="flow-step completed">
+                        <div class="step-title">
+                            <span class="step-number">3</span>
+                            Follow-up Questions
+                        </div>
+                        <div class="question">Is the pain throbbing or pulsating?</div>
+                        <div class="options">
+                            <button class="option-btn" style="border-color: #667eea; background: #f0f4ff;">✓ Yes, throbbing pain</button>
+                            <button class="option-btn" disabled>No, steady pain</button>
+                        </div>
+                    </div>
+
+                    <div class="flow-step current">
+                        <div class="step-title">
+                            <span class="step-number">4</span>
+                            Get Assessment Result
+                        </div>
+                        <div class="result-box">
+                            <h3>Assessment Complete</h3>
+                            <p><strong>Condition:</strong> Headache (Migraine)</p>
+                            <div class="severity">Severity: Moderate</div>
+                            <p style="margin-top: 15px;"><strong>Advice:</strong> These symptoms suggest a migraine. Rest in a dark, quiet room. Take migraine medication if prescribed, or OTC pain relief. Stay hydrated.</p>
+                        </div>
+                    </div>
+
+                    <div class="flow-step current">
+                        <div class="step-title">
+                            <span class="step-number">5</span>
+                            Auto-Determined Specialist Recommendation <span class="badge badge-new">NEW</span>
+                        </div>
+                        <div class="specialist-recommendation">
+                            <h4 style="margin-bottom: 15px;">🎯 Recommended Specialist</h4>
+                            <p><strong>Category:</strong> Neuro & Head</p>
+                            <p style="margin: 10px 0;"><strong>Specialist Type:</strong> <span class="specialist-tag">Neurologist</span></p>
+
+                            <div style="margin-top: 20px;">
+                                <p style="font-weight: 600; margin-bottom: 10px;">Connected Symptoms to Monitor:</p>
+                                <span class="symptom-chip">Dizziness</span>
+                                <span class="symptom-chip">Blurred Vision</span>
+                                <span class="symptom-chip">Numbness</span>
+                                <span class="symptom-chip">Confusion</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flow-step">
+                        <div class="step-title">
+                            <span class="step-number">6</span>
+                            Browse Available Neurologists <span class="badge badge-new">NEW</span>
+                        </div>
+                        <p style="color: #666; margin-bottom: 15px;">Showing doctors with specialization: <strong>Neurologist</strong></p>
+
+                        <div class="doctor-card">
+                            <div class="doctor-avatar">DK</div>
+                            <div class="doctor-info">
+                                <h4>Dr. Kumar Patel</h4>
+                                <p>Neurologist • 15 years experience</p>
+                            </div>
+                        </div>
+
+                        <div class="doctor-card">
+                            <div class="doctor-avatar">SS</div>
+                            <div class="doctor-info">
+                                <h4>Dr. Sarah Smith</h4>
+                                <p>Neurologist • 10 years experience</p>
+                            </div>
+                        </div>
+
+                        <div class="doctor-card">
+                            <div class="doctor-avatar">RG</div>
+                            <div class="doctor-info">
+                                <h4>Dr. Raj Gupta</h4>
+                                <p>Neurologist • 8 years experience</p>
+                            </div>
+                        </div>
+
+                        <button class="btn-primary">Book Appointment →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- API Endpoints View -->
+            <div id="api-view" class="view">
+                <h2 style="margin-bottom: 30px;">API Endpoints Documentation</h2>
+
+                <div class="api-section">
+                    <h3>Chief Complaints Endpoints <span class="badge badge-new">NEW</span></h3>
+
+                    <div class="endpoint">
+                        <div>
+                            <span class="endpoint-method method-get">GET</span>
+                            <span class="endpoint-path">/chatbot/chief-complaints</span>
+                        </div>
+                        <div class="endpoint-desc">List all chief complaint categories with connected symptoms</div>
+                        <pre>{
+  "total": 6,
+  "chief_complaints": [
+    {
+      "id": "uuid",
+      "category_name": "flu_respiratory",
+      "display_name": "Flu & Respiratory",
+      "recommended_specialist": "General Physician",
+      "connected_symptoms": [
+        "Fever", "Cough", "Sore Throat", "Body Aches", "Chills"
+      ]
+    }
+  ]
+}</pre>
+                    </div>
+
+                    <div class="endpoint">
+                        <div>
+                            <span class="endpoint-method method-get">GET</span>
+                            <span class="endpoint-path">/chatbot/chief-complaints/{category_name}</span>
+                        </div>
+                        <div class="endpoint-desc">Get specific chief complaint category details</div>
+                        <pre>{
+  "id": "uuid",
+  "category_name": "neuro_head",
+  "display_name": "Neuro & Head",
+  "recommended_specialist": "Neurologist",
+  "connected_symptoms": [
+    "Dizziness", "Blurred Vision", "Numbness", "Headache", "Confusion"
+  ]
+}</pre>
+                    </div>
+                </div>
+
+                <div class="api-section">
+                    <h3>Enhanced Chatbot Result <span class="badge badge-enhanced">ENHANCED</span></h3>
+
+                    <div class="endpoint">
+                        <div>
+                            <span class="endpoint-method method-post">POST</span>
+                            <span class="endpoint-path">/chatbot/result</span>
+                        </div>
+                        <div class="endpoint-desc">Submit chatbot result - now auto-determines specialist recommendation</div>
+                        <pre><strong>Request:</strong>
+{
+  "condition_name": "headache",
+  "summary_text": "Migraine symptoms...",
+  "severity": "moderate"
+}
+
+<strong>Response:</strong>
+{
+  "id": "uuid",
+  "condition_name": "headache",
+  "severity": "moderate",
+  "recommended_specialist": "Neurologist",  // NEW
+  "chief_complaint": {                       // NEW
+    "id": "uuid",
+    "category_name": "neuro_head",
+    "display_name": "Neuro & Head",
+    "recommended_specialist": "Neurologist"
+  }
+}</pre>
+                    </div>
+                </div>
+
+                <div class="api-section">
+                    <h3>Specialist Doctor Filtering <span class="badge badge-enhanced">ENHANCED</span></h3>
+
+                    <div class="endpoint">
+                        <div>
+                            <span class="endpoint-method method-get">GET</span>
+                            <span class="endpoint-path">/users/doctors?specialization=Cardiologist</span>
+                        </div>
+                        <div class="endpoint-desc">List doctors filtered by specialization</div>
+                        <pre>[
+  {
+    "id": "uuid",
+    "name": "Dr. Sarah Johnson",
+    "specialization": "Cardiologist",
+    "phone": "+1234567890"
+  }
+]</pre>
+                    </div>
+
+                    <div class="endpoint">
+                        <div>
+                            <span class="endpoint-method method-get">GET</span>
+                            <span class="endpoint-path">/ai-results/{result_id}/recommended-doctors</span>
+                            <span class="badge badge-new">NEW</span>
+                        </div>
+                        <div class="endpoint-desc">Get recommended doctors for a specific AI assessment result</div>
+                        <pre>[
+  {
+    "id": "uuid",
+    "name": "Dr. Kumar Patel",
+    "specialization": "Neurologist",
+    "phone": "+1234567890"
+  },
+  {
+    "id": "uuid",
+    "name": "Dr. Sarah Smith",
+    "specialization": "Neurologist",
+    "phone": "+0987654321"
+  }
+]</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showView(viewName) {
+            // Hide all views
+            document.querySelectorAll('.view').forEach(view => {
+                view.classList.remove('active');
+            });
+
+            // Deactivate all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected view
+            document.getElementById(viewName + '-view').classList.add('active');
+
+            // Activate selected tab
+            event.target.classList.add('active');
+        }
+
+        function showComplaintDetail(type) {
+            const details = {
+                flu: {
+                    title: 'Flu & Respiratory',
+                    specialist: 'General Physician',
+                    symptoms: ['Fever', 'Cough', 'Sore Throat', 'Body Aches', 'Chills', 'Runny Nose'],
+                    conditions: ['cold_flu', 'fever', 'breathing_difficulty']
+                },
+                heart: {
+                    title: 'Chest & Heart',
+                    specialist: 'Cardiologist',
+                    symptoms: ['Shortness of Breath', 'Palpitations', 'Jaw/Arm Pain', 'Sweating', 'Chest Pain'],
+                    conditions: ['breathing_difficulty']
+                },
+                // ... other details
+            };
+
+            const detail = details[type];
+            if (detail) {
+                alert(`Category: ${detail.title}\n\nRecommended Specialist: ${detail.specialist}\n\nConnected Symptoms:\n• ${detail.symptoms.join('\n• ')}\n\nMapped Conditions: ${detail.conditions.join(', ')}`);
+            }
+        }
+    </script>
+</body>
+</html>
